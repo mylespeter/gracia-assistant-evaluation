@@ -1294,7 +1294,7 @@ type SessionType = 'evaluation' | 'apprentissage' | 'conseil'
 type StreamCallback = (partialContent: string) => void
 
 export class LLMService {
-  private static readonly API_KEY: string = process.env.OPENROUTER_API_KEY || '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'
+  private static readonly API_KEY: string = process.env.OPENROUTER_API_KEY || 'none'
   private static readonly API_URL: string = 'https://openrouter.ai/api/v1/chat/completions'
   private static readonly SITE_URL: string = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
   
