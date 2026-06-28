@@ -44,7 +44,7 @@ interface ChunkForContext {
 }
 
 export class RAGService {
-  private static readonly OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY 
+  private static readonly OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || ''
   private static readonly SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
   private static readonly EMBEDDING_MODEL = 'openai/text-embedding-3-large'
 
