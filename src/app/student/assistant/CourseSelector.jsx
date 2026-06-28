@@ -21,13 +21,15 @@ import {
 import { PiMicrosoftPowerpointLogoLight, PiFileTxtLight, PiMicrosoftExcelLogoFill, PiFilePdfLight, PiMicrosoftWordLogoFill } from "react-icons/pi"
 
 // Configuration des modèles avec leurs logos
+// app/student/assistant/CourseSelector.jsx - Vérifier MODEL_CONFIG
 const MODEL_CONFIG = {
   'deepseek/deepseek-chat': { name: 'DeepSeek', logo: '/models/deepseek.png' },
   'anthropic/claude-3-haiku': { name: 'Claude', logo: '/models/claude.svg' },
   'openai/gpt-4o': { name: 'GPT-4o', logo: '/models/chatgpt.png' },
   'google/gemini-2.5-flash': { name: 'Gemini', logo: '/models/gemini.jpg' },
-  'meta-llama/llama-3.3-70b-instruct': { name: 'Llama', logo: '/models/llama.jpg' },
+  'meta-llama/llama-3.3-70b-instruct': { name: 'Llama', logo: '/models/llama.png' },
   'qwen/qwen-2.5-72b-instruct': { name: 'Qwen', logo: '/models/qwen.png' },
+  'x-ai/grok-4.3': { name: 'Grok 4.3', logo: '/models/grok1.png' },  // ← CORRIGER
 }
 
 // Mapping des types MIME vers icônes

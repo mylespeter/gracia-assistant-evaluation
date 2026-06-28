@@ -1,13 +1,13 @@
 
-
-// // // hooks/useLearningSession.ts - Version complète corrigée
+// // // hooks/useLearningSession.ts - Version complète avec crédits
 
 // // import { useState, useEffect, useCallback } from 'react'
-// // import { RAGService } from '@/services/ragService'
+// // import { RAGService, EnrichedDocumentChunk } from '@/services/ragService'
 // // import { LLMService } from '@/services/llmService'
 // // import { supabase } from '@/lib/supabase'
+// // import { creditService } from '@/services/creditService' // ← AJOUTÉ
 
-// // // Types
+// // // Types (inchangés)
 // // interface CoursInfo {
 // //   id: string
 // //   titre: string
@@ -40,15 +40,6 @@
 // //   has_note_professeur: boolean
 // // }
 
-// // interface DocumentChunk {
-// //   content_chunk: string
-// //   doc_id: string
-// //   file_name?: string
-// //   document_info?: {
-// //     file_name: string
-// //   }
-// // }
-
 // // type SessionType = 'evaluation' | 'apprentissage' | 'conseil'
 
 // // export function useLearningSession(
@@ -68,9 +59,19 @@
 // //   const [hasDocuments, setHasDocuments] = useState<boolean>(false)
 // //   const [noteProfesseur, setNoteProfesseur] = useState<string | null>(null)
   
+// //   // État pour les crédits
+// //   const [userCredits, setUserCredits] = useState<number>(0)
+  
 // //   const userPrenom: string = userFullName?.split(' ')[0] || 'cher étudiant'
 
-// //   // Récupérer la note du professeur
+// //   // Charger les crédits au démarrage
+// //   useEffect(() => {
+// //     if (userId) {
+// //       creditService.getBalance(userId).then(setUserCredits)
+// //     }
+// //   }, [userId])
+
+// //   // Récupérer la note du professeur (inchangé)
 // //   const fetchCoursNote = useCallback(async (): Promise<void> => {
 // //     if (!coursId) return
 
@@ -99,7 +100,7 @@
 // //     }
 // //   }, [coursId])
 
-// //   // Récupérer les informations du cours
+// //   // Récupérer les informations du cours (inchangé)
 // //   const fetchCoursInfo = useCallback(async (): Promise<void> => {
 // //     if (!coursId) return
     
@@ -132,7 +133,7 @@
 // //     }
 // //   }, [coursId])
 
-// //   // Extraire les sujets disponibles des documents
+// //   // Extraire les sujets disponibles (inchangé)
 // //   const fetchAvailableTopics = useCallback(async (): Promise<void> => {
 // //     if (!coursId) return
     
@@ -202,8 +203,60 @@
 // //     return data.id
 // //   }, [userId, coursId, sessionType, documentsCount, hasDocuments, availableTopics, noteProfesseur])
 
+// //   const buildImageContext = useCallback(async (query: string): Promise<string> => {
+// //     if (!coursId) return ''
+    
+// //     const relevantChunks = await RAGService.searchRelevantChunks(coursId, query, 5)
+    
+// //     let imageContext = ''
+    
+// //     if (relevantChunks && relevantChunks.length > 0) {
+// //       const concepts = RAGService.extractKeyConcepts(relevantChunks)
+// //       const keywords = RAGService.extractKeywords(relevantChunks)
+      
+// //       imageContext = `
+// // Contexte du cours "${coursInfo?.titre || 'ce cours'}" :
+
+// // Concepts clés identifiés dans les documents :
+// // ${concepts.map(c => `• ${c}`).join('\n')}
+
+// // Mots-clés importants : ${keywords.join(', ')}
+
+// // Extraits pertinents des documents :
+// // ${relevantChunks.slice(0, 3).map(c => `- ${c.content_chunk.substring(0, 200)}...`).join('\n')}
+// // `
+// //     } else {
+// //       const docsSummary = await RAGService.getDocumentsSummary(coursId)
+// //       if (docsSummary.count > 0) {
+// //         imageContext = `
+// // Contexte du cours "${coursInfo?.titre || 'ce cours'}" :
+// // Documents disponibles : ${docsSummary.list.map(d => d.name).join(', ')}
+// // `
+// //       }
+// //     }
+    
+// //     if (noteProfesseur) {
+// //       imageContext += `\nNote du professeur (pour contextualiser) : ${noteProfesseur.substring(0, 300)}`
+// //     }
+    
+// //     return imageContext
+// //   }, [coursId, coursInfo, noteProfesseur])
+
+// //   // ========== SEND MESSAGE AVEC CRÉDITS ==========
 // //   const sendMessage = useCallback(async (query: string): Promise<void> => {
 // //     if (!query.trim()) return
+
+// //     // Vérifier le type de requête
+// //     const isImageRequest = LLMService.shouldGenerateImage(query)
+// //     const creditType = isImageRequest ? 'image' : 'message'
+    
+// //     // 1. VÉRIFIER LES CRÉDITS AVANT TOUT
+// //     const hasCredits = await creditService.checkCredits(userId, creditType)
+    
+// //     if (!hasCredits) {
+// //       setError('❌ Crédits insuffisants. Vous avez besoin de crédits pour continuer.')
+// //       return
+// //     }
 
 // //     let currentSessionId = sessionId
 // //     if (!currentSessionId) {
@@ -213,12 +266,10 @@
 // //         return
 // //       }
 // //     }
-
-// //     // Vérifier si c'est une demande de génération d'image
-// //     const isImageRequest = LLMService.shouldGenerateImage(query)
     
 // //     console.log('🔍 Requête:', query)
 // //     console.log('📸 Demande d\'image:', isImageRequest)
+// //     console.log('💰 Crédits actuels:', userCredits)
     
 // //     const userMessage: Message = {
 // //       role: 'user',
@@ -242,24 +293,37 @@
 
 // //     try {
 // //       if (isImageRequest) {
-// //         // Génération d'image avec OpenRouter
-// //         const imagePrompt = LLMService.extractImagePrompt(query)
-// //         console.log('🎨 Prompt image:', imagePrompt)
+// //         // GÉNÉRATION D'IMAGE
+// //         console.log('🎨 Début génération image...')
+        
+// //         const imageContext = await buildImageContext(query)
+// //         const basePrompt = LLMService.extractImagePrompt(query)
+// //         const enrichedPrompt = LLMService.enrichPromptWithContext(basePrompt, imageContext)
         
 // //         const imageResult = await LLMService.generateImage(
-// //           imagePrompt,
-// //           coursInfo?.titre || 'contexte du cours'
+// //           enrichedPrompt,
+// //           coursInfo?.titre
 // //         )
         
 // //         if (imageResult.success && imageResult.imageUrl) {
+// //           // 2. CONSOMMER LES CRÉDITS APRÈS SUCCÈS
+// //           const consumed = await creditService.consumeCredits(userId, 'image')
+          
+// //           if (consumed) {
+// //             // Mettre à jour le solde local
+// //             const newBalance = await creditService.getBalance(userId)
+// //             setUserCredits(newBalance)
+// //             console.log('✅ Crédits consommés, nouveau solde:', newBalance)
+// //           }
+          
 // //           console.log('✅ Image générée avec', imageResult.modelUsed)
           
 // //           const assistantMessage: Message = {
 // //             role: 'assistant',
-// //             content: `✅ Voici l'image générée : "${imagePrompt}"`,
+// //             content: `✅ Voici une illustration générée à partir du contenu du cours "${coursInfo?.titre || ''}" : "${basePrompt}"`,
 // //             created_at: new Date().toISOString(),
 // //             imageUrl: imageResult.imageUrl,
-// //             imagePrompt: imagePrompt
+// //             imagePrompt: basePrompt
 // //           }
           
 // //           setMessages(prev => [...prev, assistantMessage])
@@ -270,11 +334,14 @@
 // //             content: assistantMessage.content,
 // //             metadata: {
 // //               imageUrl: imageResult.imageUrl,
-// //               imagePrompt: imagePrompt,
-// //               modelUsed: imageResult.modelUsed
+// //               imagePrompt: basePrompt,
+// //               enrichedPrompt: enrichedPrompt,
+// //               modelUsed: imageResult.modelUsed,
+// //               hasContext: !!imageContext
 // //             }
 // //           })
 // //         } else {
+// //           // PAS DE CONSOMMATION EN CAS D'ERREUR
 // //           const errorMessage: Message = {
 // //             role: 'assistant',
 // //             content: `❌ Désolé, je n'ai pas pu générer l'image. ${imageResult.error || 'Service temporairement indisponible.'}\n\n💡 Essayez avec un prompt différent.`,
@@ -291,11 +358,11 @@
 // //         }
         
 // //       } else {
-// //         // Réponse textuelle normale
+// //         // RÉPONSE TEXTUELLE
 // //         const docsSummary = await RAGService.getDocumentsSummary(coursId!)
-// //         console.log('📊 Documents:', docsSummary.count)
+// //         console.log('📊 Documents disponibles:', docsSummary.count)
         
-// //         let chunks = await RAGService.searchRelevantChunks(coursId!, query, 15)
+// //         let chunks: EnrichedDocumentChunk[] = await RAGService.searchRelevantChunks(coursId!, query, 15)
         
 // //         if ((!chunks || chunks.length === 0) && docsSummary.count > 0) {
 // //           console.log('⚠️ Aucun chunk pertinent, récupération échantillon')
@@ -319,11 +386,11 @@
 // //           documentsDisponibles: docsSummary.count,
 // //           hasDocuments: docsSummary.count > 0,
 // //           hasRelevantChunks: hasRelevantChunks,
-// //           documentsList: docsSummary.list.map((doc: { name: string }) => doc.name).join(', '),
+// //           documentsList: docsSummary.list.map(doc => doc.name).join(', '),
 // //           availableTopics: availableTopics,
 // //           noteProfesseur: noteProfesseur,
 // //           modelPreference: coursInfo?.model_preference,
-// //           documentsUtilises: chunks.map((chunk: DocumentChunk) => ({
+// //           documentsUtilises: chunks.map(chunk => ({
 // //             source: chunk.doc_id,
 // //             nom_fichier: chunk.file_name || chunk.document_info?.file_name || 'Document',
 // //             extrait: chunk.content_chunk?.substring(0, 200) || ''
@@ -360,6 +427,16 @@
 // //           }
 // //         )
 
+// //         // 2. CONSOMMER LES CRÉDITS APRÈS SUCCÈS
+// //         const consumed = await creditService.consumeCredits(userId, 'message')
+        
+// //         if (consumed) {
+// //           // Mettre à jour le solde local
+// //           const newBalance = await creditService.getBalance(userId)
+// //           setUserCredits(newBalance)
+// //           console.log('✅ Crédits consommés, nouveau solde:', newBalance)
+// //         }
+
 // //         await supabase.from('session_messages').insert({
 // //           session_id: currentSessionId,
 // //           role: 'assistant',
@@ -375,11 +452,12 @@
 // //     } catch (err) {
 // //       console.error('❌ Erreur:', err)
 // //       setError('Une erreur est survenue. Veuillez réessayer.')
+// //       // PAS DE CONSOMMATION DE CRÉDITS EN CAS D'ERREUR
 // //     } finally {
 // //       setLoading(false)
 // //       setIsGeneratingImage(false)
 // //     }
-// //   }, [coursId, sessionId, sessionType, messages, createSession, coursInfo, availableTopics, userPrenom, noteProfesseur])
+// //   }, [coursId, sessionId, sessionType, messages, createSession, coursInfo, availableTopics, userPrenom, noteProfesseur, buildImageContext, userId, userCredits])
 
 // //   const endSession = useCallback(async (): Promise<void> => {
 // //     if (sessionId) {
@@ -407,18 +485,19 @@
 // //     hasDocuments,
 // //     documentsCount,
 // //     availableTopics,
-// //     noteProfesseur
+// //     noteProfesseur,
+// //     userCredits  // ← EXPOSER LES CRÉDITS
 // //   }
 // // }
 
-// // hooks/useLearningSession.ts - Version TypeScript complète
+// // hooks/useLearningSession.ts - Version SANS crédits
 
 // import { useState, useEffect, useCallback } from 'react'
 // import { RAGService, EnrichedDocumentChunk } from '@/services/ragService'
 // import { LLMService } from '@/services/llmService'
 // import { supabase } from '@/lib/supabase'
 
-// // Types
+// // Types (inchangés)
 // interface CoursInfo {
 //   id: string
 //   titre: string
@@ -534,7 +613,7 @@
 //     }
 //   }, [coursId])
 
-//   // Extraire les sujets disponibles des documents
+//   // Extraire les sujets disponibles
 //   const fetchAvailableTopics = useCallback(async (): Promise<void> => {
 //     if (!coursId) return
     
@@ -604,19 +683,14 @@
 //     return data.id
 //   }, [userId, coursId, sessionType, documentsCount, hasDocuments, availableTopics, noteProfesseur])
 
-//   /**
-//    * Construit le contexte pour la génération d'image
-//    */
 //   const buildImageContext = useCallback(async (query: string): Promise<string> => {
 //     if (!coursId) return ''
     
-//     // Récupérer les chunks pertinents
 //     const relevantChunks = await RAGService.searchRelevantChunks(coursId, query, 5)
     
 //     let imageContext = ''
     
 //     if (relevantChunks && relevantChunks.length > 0) {
-//       // Extraire les concepts et mots-clés
 //       const concepts = RAGService.extractKeyConcepts(relevantChunks)
 //       const keywords = RAGService.extractKeywords(relevantChunks)
       
@@ -631,7 +705,6 @@
 // Extraits pertinents des documents :
 // ${relevantChunks.slice(0, 3).map(c => `- ${c.content_chunk.substring(0, 200)}...`).join('\n')}
 // `
-//       console.log('📚 Contexte image construit avec', relevantChunks.length, 'chunks')
 //     } else {
 //       const docsSummary = await RAGService.getDocumentsSummary(coursId)
 //       if (docsSummary.count > 0) {
@@ -642,7 +715,6 @@
 //       }
 //     }
     
-//     // Ajouter la note du professeur si disponible
 //     if (noteProfesseur) {
 //       imageContext += `\nNote du professeur (pour contextualiser) : ${noteProfesseur.substring(0, 300)}`
 //     }
@@ -650,8 +722,11 @@
 //     return imageContext
 //   }, [coursId, coursInfo, noteProfesseur])
 
+//   // ========== SEND MESSAGE SANS VÉRIFICATION DE CRÉDITS ==========
 //   const sendMessage = useCallback(async (query: string): Promise<void> => {
 //     if (!query.trim()) return
+
+//     const isImageRequest = LLMService.shouldGenerateImage(query)
 
 //     let currentSessionId = sessionId
 //     if (!currentSessionId) {
@@ -661,8 +736,6 @@
 //         return
 //       }
 //     }
-
-//     const isImageRequest = LLMService.shouldGenerateImage(query)
     
 //     console.log('🔍 Requête:', query)
 //     console.log('📸 Demande d\'image:', isImageRequest)
@@ -689,19 +762,13 @@
 
 //     try {
 //       if (isImageRequest) {
-//         // 🎨 GÉNÉRATION D'IMAGE AVEC CONTEXTE DU COURS
-//         console.log('🎨 Début génération image avec contexte...')
+//         // GÉNÉRATION D'IMAGE
+//         console.log('🎨 Début génération image...')
         
-//         // 1. Construire le contexte à partir des documents
 //         const imageContext = await buildImageContext(query)
-        
-//         // 2. Extraire et enrichir le prompt
 //         const basePrompt = LLMService.extractImagePrompt(query)
 //         const enrichedPrompt = LLMService.enrichPromptWithContext(basePrompt, imageContext)
         
-//         console.log('🎨 Prompt enrichi:', enrichedPrompt.substring(0, 300) + '...')
-        
-//         // 3. Générer l'image
 //         const imageResult = await LLMService.generateImage(
 //           enrichedPrompt,
 //           coursInfo?.titre
@@ -735,7 +802,7 @@
 //         } else {
 //           const errorMessage: Message = {
 //             role: 'assistant',
-//             content: `❌ Désolé, je n'ai pas pu générer l'image. ${imageResult.error || 'Service temporairement indisponible.'}\n\n💡 Essayez avec un prompt différent ou reformulez votre demande.`,
+//             content: `❌ Désolé, je n'ai pas pu générer l'image. ${imageResult.error || 'Service temporairement indisponible.'}\n\n💡 Essayez avec un prompt différent.`,
 //             created_at: new Date().toISOString()
 //           }
 //           setMessages(prev => [...prev, errorMessage])
@@ -749,7 +816,7 @@
 //         }
         
 //       } else {
-//         // 💬 RÉPONSE TEXTUELLE NORMALE
+//         // RÉPONSE TEXTUELLE
 //         const docsSummary = await RAGService.getDocumentsSummary(coursId!)
 //         console.log('📊 Documents disponibles:', docsSummary.count)
         
@@ -765,7 +832,6 @@
 //         let context = ''
 //         if (hasRelevantChunks) {
 //           context = RAGService.formatChunksForContext(chunks)
-//           console.log('📝 Contexte généré avec', chunks.length, 'chunks')
 //         } else {
 //           context = "Aucun document pertinent trouvé."
 //         }
@@ -838,7 +904,7 @@
 //       setLoading(false)
 //       setIsGeneratingImage(false)
 //     }
-//   }, [coursId, sessionId, sessionType, messages, createSession, coursInfo, availableTopics, userPrenom, noteProfesseur, buildImageContext])
+//   }, [coursId, sessionId, sessionType, messages, createSession, coursInfo, availableTopics, userPrenom, noteProfesseur, buildImageContext, userId])
 
 //   const endSession = useCallback(async (): Promise<void> => {
 //     if (sessionId) {
@@ -867,17 +933,17 @@
 //     documentsCount,
 //     availableTopics,
 //     noteProfesseur
+//     // userCredits est supprimé du retour
 //   }
 // }
-// hooks/useLearningSession.ts - Version complète avec crédits
 
+// hooks/useLearningSession.js
 import { useState, useEffect, useCallback } from 'react'
 import { RAGService, EnrichedDocumentChunk } from '@/services/ragService'
 import { LLMService } from '@/services/llmService'
 import { supabase } from '@/lib/supabase'
-import { creditService } from '@/services/creditService' // ← AJOUTÉ
 
-// Types (inchangés)
+// Types
 interface CoursInfo {
   id: string
   titre: string
@@ -916,7 +982,8 @@ export function useLearningSession(
   userId: string,
   coursId: string | null,
   sessionType: SessionType,
-  userFullName: string = ''
+  userFullName: string = '',
+  studentModelPreference?: string | null  // ← NOUVEAU PARAMÈTRE
 ) {
   const [messages, setMessages] = useState<Message[]>([])
   const [loading, setLoading] = useState<boolean>(false)
@@ -929,19 +996,9 @@ export function useLearningSession(
   const [hasDocuments, setHasDocuments] = useState<boolean>(false)
   const [noteProfesseur, setNoteProfesseur] = useState<string | null>(null)
   
-  // État pour les crédits
-  const [userCredits, setUserCredits] = useState<number>(0)
-  
   const userPrenom: string = userFullName?.split(' ')[0] || 'cher étudiant'
 
-  // Charger les crédits au démarrage
-  useEffect(() => {
-    if (userId) {
-      creditService.getBalance(userId).then(setUserCredits)
-    }
-  }, [userId])
-
-  // Récupérer la note du professeur (inchangé)
+  // Récupérer la note du professeur
   const fetchCoursNote = useCallback(async (): Promise<void> => {
     if (!coursId) return
 
@@ -970,7 +1027,7 @@ export function useLearningSession(
     }
   }, [coursId])
 
-  // Récupérer les informations du cours (inchangé)
+  // Récupérer les informations du cours
   const fetchCoursInfo = useCallback(async (): Promise<void> => {
     if (!coursId) return
     
@@ -1003,7 +1060,7 @@ export function useLearningSession(
     }
   }, [coursId])
 
-  // Extraire les sujets disponibles (inchangé)
+  // Extraire les sujets disponibles
   const fetchAvailableTopics = useCallback(async (): Promise<void> => {
     if (!coursId) return
     
@@ -1112,21 +1169,11 @@ Documents disponibles : ${docsSummary.list.map(d => d.name).join(', ')}
     return imageContext
   }, [coursId, coursInfo, noteProfesseur])
 
-  // ========== SEND MESSAGE AVEC CRÉDITS ==========
+  // ========== SEND MESSAGE ==========
   const sendMessage = useCallback(async (query: string): Promise<void> => {
     if (!query.trim()) return
 
-    // Vérifier le type de requête
     const isImageRequest = LLMService.shouldGenerateImage(query)
-    const creditType = isImageRequest ? 'image' : 'message'
-    
-    // 1. VÉRIFIER LES CRÉDITS AVANT TOUT
-    const hasCredits = await creditService.checkCredits(userId, creditType)
-    
-    if (!hasCredits) {
-      setError('❌ Crédits insuffisants. Vous avez besoin de crédits pour continuer.')
-      return
-    }
 
     let currentSessionId = sessionId
     if (!currentSessionId) {
@@ -1137,9 +1184,17 @@ Documents disponibles : ${docsSummary.list.map(d => d.name).join(', ')}
       }
     }
     
-    console.log('🔍 Requête:', query)
+    // 🔍 DÉTERMINER LE MODÈLE À UTILISER
+    // Priorité : préférence étudiant > préférence prof > défaut
+    const effectiveModel = studentModelPreference 
+      || coursInfo?.model_preference 
+      || LLMService.getDefaultModel()
+    
+    console.log('🔍 Modèle effectif:', effectiveModel)
+    console.log('   - Préférence étudiant:', studentModelPreference)
+    console.log('   - Préférence prof:', coursInfo?.model_preference)
+    console.log('   - Défaut:', LLMService.getDefaultModel())
     console.log('📸 Demande d\'image:', isImageRequest)
-    console.log('💰 Crédits actuels:', userCredits)
     
     const userMessage: Message = {
       role: 'user',
@@ -1176,16 +1231,6 @@ Documents disponibles : ${docsSummary.list.map(d => d.name).join(', ')}
         )
         
         if (imageResult.success && imageResult.imageUrl) {
-          // 2. CONSOMMER LES CRÉDITS APRÈS SUCCÈS
-          const consumed = await creditService.consumeCredits(userId, 'image')
-          
-          if (consumed) {
-            // Mettre à jour le solde local
-            const newBalance = await creditService.getBalance(userId)
-            setUserCredits(newBalance)
-            console.log('✅ Crédits consommés, nouveau solde:', newBalance)
-          }
-          
           console.log('✅ Image générée avec', imageResult.modelUsed)
           
           const assistantMessage: Message = {
@@ -1211,7 +1256,6 @@ Documents disponibles : ${docsSummary.list.map(d => d.name).join(', ')}
             }
           })
         } else {
-          // PAS DE CONSOMMATION EN CAS D'ERREUR
           const errorMessage: Message = {
             role: 'assistant',
             content: `❌ Désolé, je n'ai pas pu générer l'image. ${imageResult.error || 'Service temporairement indisponible.'}\n\n💡 Essayez avec un prompt différent.`,
@@ -1259,13 +1303,20 @@ Documents disponibles : ${docsSummary.list.map(d => d.name).join(', ')}
           documentsList: docsSummary.list.map(doc => doc.name).join(', '),
           availableTopics: availableTopics,
           noteProfesseur: noteProfesseur,
-          modelPreference: coursInfo?.model_preference,
+          modelPreference: effectiveModel,  // ← UTILISER LE MODÈLE EFFECTIF
           documentsUtilises: chunks.map(chunk => ({
             source: chunk.doc_id,
             nom_fichier: chunk.file_name || chunk.document_info?.file_name || 'Document',
             extrait: chunk.content_chunk?.substring(0, 200) || ''
           }))
         }
+
+        console.log('📤 Métadonnées envoyées au LLM:', {
+          modelPreference: metadata.modelPreference,
+          coursTitre: metadata.coursTitre,
+          documentsDisponibles: metadata.documentsDisponibles,
+          hasRelevantChunks: metadata.hasRelevantChunks
+        })
 
         const assistantMessage = await LLMService.generateStreamingResponse(
           sessionType,
@@ -1297,16 +1348,6 @@ Documents disponibles : ${docsSummary.list.map(d => d.name).join(', ')}
           }
         )
 
-        // 2. CONSOMMER LES CRÉDITS APRÈS SUCCÈS
-        const consumed = await creditService.consumeCredits(userId, 'message')
-        
-        if (consumed) {
-          // Mettre à jour le solde local
-          const newBalance = await creditService.getBalance(userId)
-          setUserCredits(newBalance)
-          console.log('✅ Crédits consommés, nouveau solde:', newBalance)
-        }
-
         await supabase.from('session_messages').insert({
           session_id: currentSessionId,
           role: 'assistant',
@@ -1322,12 +1363,15 @@ Documents disponibles : ${docsSummary.list.map(d => d.name).join(', ')}
     } catch (err) {
       console.error('❌ Erreur:', err)
       setError('Une erreur est survenue. Veuillez réessayer.')
-      // PAS DE CONSOMMATION DE CRÉDITS EN CAS D'ERREUR
     } finally {
       setLoading(false)
       setIsGeneratingImage(false)
     }
-  }, [coursId, sessionId, sessionType, messages, createSession, coursInfo, availableTopics, userPrenom, noteProfesseur, buildImageContext, userId, userCredits])
+  }, [
+    coursId, sessionId, sessionType, messages, createSession, 
+    coursInfo, availableTopics, userPrenom, noteProfesseur, 
+    buildImageContext, userId, studentModelPreference  // ← AJOUTER studentModelPreference
+  ])
 
   const endSession = useCallback(async (): Promise<void> => {
     if (sessionId) {
@@ -1355,7 +1399,6 @@ Documents disponibles : ${docsSummary.list.map(d => d.name).join(', ')}
     hasDocuments,
     documentsCount,
     availableTopics,
-    noteProfesseur,
-    userCredits  // ← EXPOSER LES CRÉDITS
+    noteProfesseur
   }
 }

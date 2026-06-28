@@ -44,7 +44,7 @@ const MODEL_CONFIG = {
   'anthropic/claude-3-haiku': { name: 'Claude', logo: '/models/claude.svg' },
   'openai/gpt-4o': { name: 'GPT-4o', logo: '/models/chatgpt.png' },
   'google/gemini-2.5-flash': { name: 'Gemini', logo: '/models/gemini.jpg' },
-  'meta-llama/llama-3.3-70b-instruct': { name: 'Llama', logo: '/models/llama.jpg' },
+  'meta-llama/llama-3.3-70b-instruct': { name: 'Llama', logo: '/models/llama.png' },
   'qwen/qwen-2.5-72b-instruct': { name: 'Qwen', logo: '/models/qwen.png' },
 }
 
@@ -581,13 +581,7 @@ export default async function CoursPage({ searchParams }) {
                           </span>
                         )}
                       </Link>
-                      <Link
-                        href={`/teacher/cours/${cours.id}/chat`}
-                        className="inline-flex items-center justify-center p-2 text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200 transition-colors duration-150"
-                        title="AI Tutor"
-                      >
-                        <FiMessageCircle size={16} />
-                      </Link>
+                     
                     </div>
                   </div>
                 </div>

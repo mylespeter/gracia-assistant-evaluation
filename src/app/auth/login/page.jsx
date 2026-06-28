@@ -1,16 +1,732 @@
 
+// 'use client'
+
+// import { useState, useEffect } from 'react'
+// import { useRouter } from 'next/navigation'
+// import { supabase } from '@/lib/supabase'
+// import { loginUser, registerUser } from '@/lib/auth-actions'
+// import Image from 'next/image'
+// import { 
+//   FiMail, 
+//   FiLock, 
+//   FiUser, 
+//   FiHash,
+//   FiBookOpen,
+//   FiChevronDown,
+//   FiInfo,
+//   FiCheckCircle,
+//   FiAlertCircle,
+//   FiX
+// } from 'react-icons/fi'
+// import { 
+//   BsBuilding,
+//   BsLayers
+// } from 'react-icons/bs'
+// import { PiGraduationCapLight, PiIdentificationCardLight } from 'react-icons/pi'
+
+// export default function AuthPage() {
+//     const router = useRouter()
+//     const [isLogin, setIsLogin] = useState(true)
+//     const [faculties, setFaculties] = useState([])
+//     const [departments, setDepartments] = useState([])
+//     const [filieres, setFilieres] = useState([])
+//     const [selectedFaculty, setSelectedFaculty] = useState('')
+//     const [selectedDepartment, setSelectedDepartment] = useState('')
+//     const [selectedPromotion, setSelectedPromotion] = useState('')
+//     const [error, setError] = useState('')
+//     const [loading, setLoading] = useState(false)
+//     const [showPassword, setShowPassword] = useState(false)
+
+//     // Déterminer si département et filière sont requis (L3, L4, M1, M2 uniquement)
+//     const isSpecialisation = selectedPromotion === 'L3' || selectedPromotion === 'L4' || selectedPromotion === 'M1' || selectedPromotion === 'M2'
+//     const isTroncCommun = selectedPromotion === 'L1' || selectedPromotion === 'L2'
+
+//     useEffect(() => {
+//         if (!isLogin) {
+//             fetchFaculties()
+//         }
+//     }, [isLogin])
+
+//     useEffect(() => {
+//         if (selectedFaculty) {
+//             fetchDepartments(selectedFaculty)
+//         } else {
+//             setDepartments([])
+//             setFilieres([])
+//         }
+//         setSelectedDepartment('')
+//     }, [selectedFaculty])
+
+//     useEffect(() => {
+//         if (selectedDepartment) {
+//             fetchFilieres(selectedDepartment)
+//         } else {
+//             setFilieres([])
+//         }
+//     }, [selectedDepartment])
+
+//     // Réinitialiser département et filière si on passe à L1 ou L2
+//     useEffect(() => {
+//         if (isTroncCommun) {
+//             setSelectedDepartment('')
+//         }
+//     }, [selectedPromotion])
+
+//     const fetchFaculties = async () => {
+//         const { data, error } = await supabase
+//             .from('faculties')
+//             .select('*')
+//             .order('name')
+            
+//         if (!error && data) {
+//             setFaculties(data)
+//         }
+//     }
+
+//     const fetchDepartments = async (facultyId) => {
+//         const { data, error } = await supabase
+//             .from('departments')
+//             .select('*')
+//             .eq('faculty_id', facultyId)
+//             .order('name')
+            
+//         if (!error && data) {
+//             setDepartments(data)
+//         }
+//     }
+
+//     const fetchFilieres = async (departmentId) => {
+//         const { data, error } = await supabase
+//             .from('filieres')
+//             .select('*')
+//             .eq('department_id', departmentId)
+//             .order('name')
+            
+//         if (!error && data) {
+//             setFilieres(data)
+//         }
+//     }
+
+//     const handleSubmit = async (e) => {
+//         e.preventDefault()
+//         setError('')
+//         setLoading(true)
+        
+//         const formData = new FormData(e.target)
+        
+//         // Ajouter le rôle étudiant par défaut
+//         formData.set('role', 'student')
+        
+//         if (!isLogin) {
+//             if (formData.get('password') !== formData.get('confirmPassword')) {
+//                 setError('Les mots de passe ne correspondent pas')
+//                 setLoading(false)
+//                 return
+//             }
+            
+//             // Pour L1 et L2, on met department_id et filiere_id à null
+//             if (isTroncCommun) {
+//                 formData.set('department_id', '')
+//                 formData.set('filiere_id', '')
+//             }
+            
+//             const result = await registerUser(formData)
+            
+//             if (result.error) {
+//                 setError(result.error)
+//                 setLoading(false)
+//             } else {
+//                 router.push(`/${result.user.role}/dashboard`)
+//                 router.refresh()
+//             }
+//         } else {
+//             const result = await loginUser(formData)
+            
+//             if (result.error) {
+//                 setError(result.error)
+//                 setLoading(false)
+//             } else {
+//                 router.push(`/${result.user.role}/dashboard`)
+//                 router.refresh()
+//             }
+//         }
+//     }
+
+//     const getPromotionColor = (promotion) => {
+//         const colors = {
+//             'L1': 'bg-blue-50 text-blue-700 border-blue-200',
+//             'L2': 'bg-cyan-50 text-cyan-700 border-cyan-200',
+//             'L3': 'bg-orange-50 text-orange-700 border-orange-200',
+//             'L4': 'bg-red-50 text-red-700 border-red-200',
+//             'M1': 'bg-purple-50 text-purple-700 border-purple-200',
+//             'M2': 'bg-indigo-50 text-indigo-700 border-indigo-200'
+//         }
+//         return colors[promotion] || 'bg-gray-50 text-gray-700 border-gray-200'
+//     }
+
+//     const promotionLabels = {
+//         'L1': 'Licence 1 - Première année',
+//         'L2': 'Licence 2 - Deuxième année',
+//         'L3': 'Licence 3 - Troisième année',
+//         'L4': 'Licence 4 - Quatrième année',
+//         'M1': 'Master 1 - Première année',
+//         'M2': 'Master 2 - Deuxième année'
+//     }
+
+//     return (
+//         <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+//             <div className={`
+//                 mx-auto w-full
+//                 ${isLogin ? 'sm:max-w-md' : 'sm:max-w-4xl'}
+//                 `}>
+//                 <div className="bg-white py-8 px-4 shadow-sm border border-gray-200 sm:px-10">
+//                     <div className="flex justify-center mb-8">
+//                         <div className="relative h-16 w-48">
+//                             <Image
+//                                 src="/logo.png"
+//                                 alt="Logo"
+//                                 fill
+//                                 className="object-contain"
+//                                 priority
+//                             />
+//                         </div>
+//                     </div>
+                    
+//                     <div className="mb-8 text-center">
+//                         <h2 className="text-2xl font-light text-gray-900">
+//                             {isLogin ? 'Connexion' : 'Inscription Étudiant'}
+//                         </h2>
+//                         <p className="mt-1 text-sm text-gray-500">
+//                             {isLogin 
+//                                 ? 'Connectez-vous pour accéder à votre espace' 
+//                                 : 'Créez votre compte étudiant en quelques instants'
+//                             }
+//                         </p>
+//                     </div>
+
+//                     <form className="space-y-6" onSubmit={handleSubmit}>
+//                         {error && (
+//                             <div className="bg-red-50 border border-red-200 p-4">
+//                                 <div className="flex items-start gap-3">
+//                                     <FiAlertCircle className="text-red-600 mt-0.5 flex-shrink-0" size={18} />
+//                                     <p className="text-sm text-red-800 flex-1">{error}</p>
+//                                     <button 
+//                                         onClick={() => setError('')} 
+//                                         className="text-red-600 hover:text-red-800 transition-colors"
+//                                     >
+//                                         <FiX size={18} />
+//                                     </button>
+//                                 </div>
+//                             </div>
+//                         )}
+
+//                         {/* FORMULAIRE D'INSCRIPTION - 3 COLONNES */}
+//                         {!isLogin && (
+//                             <>
+//                                 {/* Grille à 3 colonnes */}
+//                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+//                                     {/* Colonne 1 - Identité */}
+//                                     <div className="space-y-4">
+//                                         <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider pb-2 border-b border-gray-100">
+//                                             Identité
+//                                         </h3>
+                                        
+//                                         <div>
+//                                             <label htmlFor="full_name" className="block text-sm font-medium text-gray-700 mb-1">
+//                                                 Nom complet <span className="text-red-500">*</span>
+//                                             </label>
+//                                             <div className="relative">
+//                                                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+//                                                     <FiUser className="text-gray-400" size={18} />
+//                                                 </div>
+//                                                 <input
+//                                                     id="full_name"
+//                                                     name="full_name"
+//                                                     type="text"
+//                                                     required
+//                                                     className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900 text-sm bg-white"
+//                                                     placeholder="Jean Dupont"
+//                                                 />
+//                                             </div>
+//                                         </div>
+
+//                                         <div>
+//                                             <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
+//                                                 Email <span className="text-red-500">*</span>
+//                                             </label>
+//                                             <div className="relative">
+//                                                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+//                                                     <FiMail className="text-gray-400" size={18} />
+//                                                 </div>
+//                                                 <input
+//                                                     id="email"
+//                                                     name="email"
+//                                                     type="email"
+//                                                     required
+//                                                     className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900 text-sm bg-white"
+//                                                     placeholder="jean.dupont@exemple.com"
+//                                                 />
+//                                             </div>
+//                                         </div>
+
+//                                         <div>
+//                                             <label htmlFor="matricule" className="block text-sm font-medium text-gray-700 mb-1">
+//                                                 Matricule <span className="text-red-500">*</span>
+//                                             </label>
+//                                             <div className="relative">
+//                                                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+//                                                     <PiIdentificationCardLight className="text-gray-400" size={18} />
+//                                                 </div>
+//                                                 <input
+//                                                     id="matricule"
+//                                                     name="matricule"
+//                                                     type="text"
+//                                                     required
+//                                                     className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900 text-sm bg-white"
+//                                                     placeholder="ET2024001"
+//                                                 />
+//                                             </div>
+//                                             <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
+//                                                 <FiInfo size={12} />
+//                                                 Votre numéro d'étudiant unique
+//                                             </p>
+//                                         </div>
+//                                     </div>
+
+//                                     {/* Colonne 2 - Académique */}
+//                                     <div className="space-y-4">
+//                                         <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider pb-2 border-b border-gray-100">
+//                                             Académique
+//                                         </h3>
+                                        
+//                                         <div>
+//                                             <label htmlFor="promotion" className="block text-sm font-medium text-gray-700 mb-1">
+//                                                 Niveau <span className="text-red-500">*</span>
+//                                             </label>
+//                                             <div className="relative">
+//                                                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+//                                                     <PiGraduationCapLight className="text-gray-400" size={18} />
+//                                                 </div>
+//                                                 <select
+//                                                     id="promotion"
+//                                                     name="promotion"
+//                                                     value={selectedPromotion}
+//                                                     onChange={(e) => setSelectedPromotion(e.target.value)}
+//                                                     required
+//                                                     className="block w-full pl-10 pr-8 py-2.5 border border-gray-300 focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900 text-sm appearance-none bg-white cursor-pointer"
+//                                                 >
+//                                                     <option value="">Sélectionner un niveau</option>
+//                                                     <option value="L1">L1 - Licence 1</option>
+//                                                     <option value="L2">L2 - Licence 2</option>
+//                                                     <option value="L3">L3 - Licence 3</option>
+//                                                     <option value="L4">L4 - Licence 4</option>
+//                                                     <option value="M1">M1 - Master 1</option>
+//                                                     <option value="M2">M2 - Master 2</option>
+//                                                 </select>
+//                                                 <FiChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" size={16} />
+//                                             </div>
+                                            
+//                                             {/* Info sur le niveau */}
+//                                             {selectedPromotion && (
+//                                                 <div className={`mt-2 p-3 border ${getPromotionColor(selectedPromotion)}`}>
+//                                                     <p className="text-xs">
+//                                                         {selectedPromotion === 'L1' && '📘 L1 - Première année : Tronc commun, seule la faculté est requise'}
+//                                                         {selectedPromotion === 'L2' && '📗 L2 - Deuxième année : Tronc commun, seule la faculté est requise'}
+//                                                         {selectedPromotion === 'L3' && '📙 L3 - Troisième année : Début de spécialisation (département et filière requis)'}
+//                                                         {selectedPromotion === 'L4' && '📕 L4 - Quatrième année : Spécialisation avancée (département et filière requis)'}
+//                                                         {selectedPromotion === 'M1' && '📔 M1 - Master 1 : Spécialisation (département et filière requis)'}
+//                                                         {selectedPromotion === 'M2' && '📚 M2 - Master 2 : Spécialisation avancée (département et filière requis)'}
+//                                                     </p>
+//                                                 </div>
+//                                             )}
+//                                         </div>
+
+//                                         {/* Faculté - Toujours visible */}
+//                                         <div>
+//                                             <label htmlFor="faculty_id" className="block text-sm font-medium text-gray-700 mb-1">
+//                                                 Faculté <span className="text-red-500">*</span>
+//                                             </label>
+//                                             <div className="relative">
+//                                                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+//                                                     <BsBuilding className="text-gray-400" size={16} />
+//                                                 </div>
+//                                                 <select
+//                                                     id="faculty_id"
+//                                                     name="faculty_id"
+//                                                     value={selectedFaculty}
+//                                                     onChange={(e) => setSelectedFaculty(e.target.value)}
+//                                                     required
+//                                                     className="block w-full pl-10 pr-8 py-2.5 border border-gray-300 focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900 text-sm appearance-none bg-white cursor-pointer"
+//                                                 >
+//                                                     <option value="">Sélectionner une faculté</option>
+//                                                     {faculties.map(faculty => (
+//                                                         <option key={faculty.id} value={faculty.id}>
+//                                                             {faculty.name}
+//                                                         </option>
+//                                                     ))}
+//                                                 </select>
+//                                                 <FiChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" size={16} />
+//                                             </div>
+//                                         </div>
+
+//                                         {/* Département - Affiché uniquement pour L3+ */}
+//                                         {isSpecialisation && (
+//                                             <div>
+//                                                 <label htmlFor="department_id" className="block text-sm font-medium text-gray-700 mb-1">
+//                                                     Département <span className="text-red-500">*</span>
+//                                                 </label>
+//                                                 <div className="relative">
+//                                                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+//                                                         <BsLayers className="text-gray-400" size={16} />
+//                                                     </div>
+//                                                     <select
+//                                                         id="department_id"
+//                                                         name="department_id"
+//                                                         value={selectedDepartment}
+//                                                         onChange={(e) => setSelectedDepartment(e.target.value)}
+//                                                         required={isSpecialisation}
+//                                                         disabled={!selectedFaculty}
+//                                                         className="block w-full pl-10 pr-8 py-2.5 border border-gray-300 focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900 text-sm appearance-none bg-white disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed"
+//                                                     >
+//                                                         <option value="">Sélectionner un département</option>
+//                                                         {departments.map(dept => (
+//                                                             <option key={dept.id} value={dept.id}>
+//                                                                 {dept.name}
+//                                                             </option>
+//                                                         ))}
+//                                                     </select>
+//                                                     <FiChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" size={16} />
+//                                                 </div>
+//                                                 {!selectedFaculty && (
+//                                                     <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
+//                                                         <FiInfo size={12} />
+//                                                         Sélectionnez d'abord une faculté
+//                                                     </p>
+//                                                 )}
+//                                             </div>
+//                                         )}
+
+//                                         {/* Filière - Affiché uniquement pour L3+ */}
+//                                         {isSpecialisation && (
+//                                             <div>
+//                                                 <label htmlFor="filiere_id" className="block text-sm font-medium text-gray-700 mb-1">
+//                                                     Filière <span className="text-red-500">*</span>
+//                                                 </label>
+//                                                 <div className="relative">
+//                                                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+//                                                         <FiBookOpen className="text-gray-400" size={18} />
+//                                                     </div>
+//                                                     <select
+//                                                         id="filiere_id"
+//                                                         name="filiere_id"
+//                                                         required={isSpecialisation}
+//                                                         disabled={!selectedDepartment}
+//                                                         className="block w-full pl-10 pr-8 py-2.5 border border-gray-300 focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900 text-sm appearance-none bg-white disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed"
+//                                                     >
+//                                                         <option value="">Sélectionner une filière</option>
+//                                                         {filieres.map(filiere => (
+//                                                             <option key={filiere.id} value={filiere.id}>
+//                                                                 {filiere.name}
+//                                                             </option>
+//                                                         ))}
+//                                                     </select>
+//                                                     <FiChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" size={16} />
+//                                                 </div>
+//                                                 {!selectedDepartment && selectedFaculty && (
+//                                                     <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
+//                                                         <FiInfo size={12} />
+//                                                         Sélectionnez d'abord un département
+//                                                     </p>
+//                                                 )}
+//                                             </div>
+//                                         )}
+//                                     </div>
+
+//                                     {/* Colonne 3 - Sécurité */}
+//                                     <div className="space-y-4">
+//                                         <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider pb-2 border-b border-gray-100">
+//                                             Sécurité
+//                                         </h3>
+                                        
+//                                         <div>
+//                                             <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
+//                                                 Mot de passe <span className="text-red-500">*</span>
+//                                             </label>
+//                                             <div className="relative">
+//                                                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+//                                                     <FiLock className="text-gray-400" size={18} />
+//                                                 </div>
+//                                                 <input
+//                                                     id="password"
+//                                                     name="password"
+//                                                     type={showPassword ? "text" : "password"}
+//                                                     required
+//                                                     minLength={6}
+//                                                     className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900 text-sm bg-white"
+//                                                     placeholder="••••••••"
+//                                                 />
+//                                             </div>
+//                                             <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
+//                                                 <FiInfo size={12} />
+//                                                 Minimum 6 caractères
+//                                             </p>
+//                                         </div>
+
+//                                         <div>
+//                                             <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-1">
+//                                                 Confirmer le mot de passe <span className="text-red-500">*</span>
+//                                             </label>
+//                                             <div className="relative">
+//                                                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+//                                                     <FiLock className="text-gray-400" size={18} />
+//                                                 </div>
+//                                                 <input
+//                                                     id="confirmPassword"
+//                                                     name="confirmPassword"
+//                                                     type={showPassword ? "text" : "password"}
+//                                                     required
+//                                                     minLength={6}
+//                                                     className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900 text-sm bg-white"
+//                                                     placeholder="••••••••"
+//                                                 />
+//                                             </div>
+//                                         </div>
+
+//                                         <div className="pt-2">
+//                                             <button
+//                                                 type="button"
+//                                                 onClick={() => setShowPassword(!showPassword)}
+//                                                 className="text-xs text-gray-500 hover:text-gray-700 transition-colors"
+//                                             >
+//                                                 {showPassword ? 'Masquer' : 'Afficher'} les mots de passe
+//                                             </button>
+//                                         </div>
+
+//                                         {/* Récapitulatif */}
+                                       
+//                                     </div>
+//                                 </div>
+//                             </>
+//                         )}
+
+//                         {/* FORMULAIRE DE CONNEXION - SIMPLE */}
+//                         {isLogin && (
+//                             <div className="space-y-4">
+//                                 <div>
+//                                     <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
+//                                         Email
+//                                     </label>
+//                                     <div className="relative">
+//                                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+//                                             <FiMail className="text-gray-400" size={18} />
+//                                         </div>
+//                                         <input
+//                                             id="email"
+//                                             name="email"
+//                                             type="email"
+//                                             required
+//                                             className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900 text-sm bg-white"
+//                                             placeholder="vous@exemple.com"
+//                                         />
+//                                     </div>
+//                                 </div>
+
+//                                 <div>
+//                                     <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
+//                                         Mot de passe
+//                                     </label>
+//                                     <div className="relative">
+//                                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+//                                             <FiLock className="text-gray-400" size={18} />
+//                                         </div>
+//                                         <input
+//                                             id="password"
+//                                             name="password"
+//                                             type={showPassword ? "text" : "password"}
+//                                             required
+//                                             className="block w-full pl-10 pr-16 py-2.5 border border-gray-300 focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900 text-sm bg-white"
+//                                             placeholder="••••••••"
+//                                         />
+//                                         <button
+//                                             type="button"
+//                                             onClick={() => setShowPassword(!showPassword)}
+//                                             className="absolute inset-y-0 right-0 pr-3 flex items-center text-sm text-gray-400 hover:text-gray-600"
+//                                         >
+//                                             {showPassword ? 'Masquer' : 'Afficher'}
+//                                         </button>
+//                                     </div>
+//                                 </div>
+
+//                                 <div className="flex items-center justify-end">
+//                                     <button
+//                                         type="button"
+//                                         className="text-sm text-gray-500 hover:text-gray-700 transition-colors"
+//                                     >
+//                                         Mot de passe oublié ?
+//                                     </button>
+//                                 </div>
+//                             </div>
+//                         )}
+
+//                         {/* Bouton de soumission */}
+//                         <div className="pt-4">
+//                             <button
+//                                 type="submit"
+//                                 disabled={loading}
+//                                 className="w-full flex justify-center py-2.5 px-4 border border-transparent text-sm font-medium text-white bg-gray-900 hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-900 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+//                             >
+//                                 {loading ? (
+//                                     <span className="flex items-center gap-2">
+//                                         <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+//                                         Chargement...
+//                                     </span>
+//                                 ) : (isLogin ? 'Se connecter' : 'Créer mon compte étudiant')}
+//                             </button>
+//                         </div>
+//                     </form>
+
+//                     {/* Lien de basculement entre les formulaires */}
+//                     <div className="mt-6">
+//                         <div className="relative">
+//                             <div className="absolute inset-0 flex items-center">
+//                                 <div className="w-full border-t border-gray-200" />
+//                             </div>
+//                             <div className="relative flex justify-center text-sm">
+//                                 <span className="px-3 bg-white text-gray-400">
+//                                     {isLogin ? 'Nouveau ici ?' : 'Déjà inscrit ?'}
+//                                 </span>
+//                             </div>
+//                         </div>
+
+//                         <div className="mt-6">
+//                             <button
+//                                 onClick={() => {
+//                                     setIsLogin(!isLogin)
+//                                     setError('')
+//                                     setShowPassword(false)
+//                                     setSelectedFaculty('')
+//                                     setSelectedDepartment('')
+//                                     setSelectedPromotion('')
+//                                 }}
+//                                 className="w-full flex justify-center py-2.5 px-4 border border-gray-300 text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition-colors"
+//                             >
+//                                 {isLogin ? 'Créer un compte étudiant' : 'Se connecter'}
+//                             </button>
+//                         </div>
+//                     </div>
+//                 </div>
+//             </div>
+//         </div>
+//     )
+// }
+
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import Link from 'next/link'
-import { loginUser } from '@/lib/auth-actions'
-import { LockClosedIcon, EnvelopeIcon } from '@heroicons/react/24/outline'
+import { supabase } from '@/lib/supabase'
+import { loginUser, registerUser } from '@/lib/auth-actions'
+import Image from 'next/image'
+import { 
+  FiMail, 
+  FiLock, 
+  FiUser, 
+  FiHash,
+  FiBookOpen,
+  FiChevronDown,
+  FiInfo,
+  FiCheckCircle,
+  FiAlertCircle,
+  FiX
+} from 'react-icons/fi'
+import { 
+  BsBuilding,
+  BsLayers
+} from 'react-icons/bs'
+import { PiGraduationCapLight, PiIdentificationCardLight } from 'react-icons/pi'
 
-export default function Login() {
+export default function AuthPage() {
     const router = useRouter()
+    const [isLogin, setIsLogin] = useState(true)
+    const [faculties, setFaculties] = useState([])
+    const [departments, setDepartments] = useState([])
+    const [filieres, setFilieres] = useState([])
+    const [selectedFaculty, setSelectedFaculty] = useState('')
+    const [selectedDepartment, setSelectedDepartment] = useState('')
+    const [selectedPromotion, setSelectedPromotion] = useState('')
     const [error, setError] = useState('')
     const [loading, setLoading] = useState(false)
+    const [showPassword, setShowPassword] = useState(false)
+
+    // Déterminer si département et filière sont requis (L3, L4 uniquement)
+    const isSpecialisation = selectedPromotion === 'L3' || selectedPromotion === 'L4'
+    const isTroncCommun = selectedPromotion === 'L1' || selectedPromotion === 'L2'
+
+    useEffect(() => {
+        if (!isLogin) {
+            fetchFaculties()
+        }
+    }, [isLogin])
+
+    useEffect(() => {
+        if (selectedFaculty) {
+            fetchDepartments(selectedFaculty)
+        } else {
+            setDepartments([])
+            setFilieres([])
+        }
+        setSelectedDepartment('')
+    }, [selectedFaculty])
+
+    useEffect(() => {
+        if (selectedDepartment) {
+            fetchFilieres(selectedDepartment)
+        } else {
+            setFilieres([])
+        }
+    }, [selectedDepartment])
+
+    // Réinitialiser département et filière si on passe à L1 ou L2
+    useEffect(() => {
+        if (isTroncCommun) {
+            setSelectedDepartment('')
+        }
+    }, [selectedPromotion])
+
+    const fetchFaculties = async () => {
+        const { data, error } = await supabase
+            .from('faculties')
+            .select('*')
+            .order('name')
+            
+        if (!error && data) {
+            setFaculties(data)
+        }
+    }
+
+    const fetchDepartments = async (facultyId) => {
+        const { data, error } = await supabase
+            .from('departments')
+            .select('*')
+            .eq('faculty_id', facultyId)
+            .order('name')
+            
+        if (!error && data) {
+            setDepartments(data)
+        }
+    }
+
+    const fetchFilieres = async (departmentId) => {
+        const { data, error } = await supabase
+            .from('filieres')
+            .select('*')
+            .eq('department_id', departmentId)
+            .order('name')
+            
+        if (!error && data) {
+            setFilieres(data)
+        }
+    }
 
     const handleSubmit = async (e) => {
         e.preventDefault()
@@ -18,108 +734,489 @@ export default function Login() {
         setLoading(true)
         
         const formData = new FormData(e.target)
-        const result = await loginUser(formData)
         
-        if (result.error) {
-            setError(result.error)
-            setLoading(false)
+        // Ajouter le rôle étudiant par défaut
+        formData.set('role', 'student')
+        
+        if (!isLogin) {
+            if (formData.get('password') !== formData.get('confirmPassword')) {
+                setError('Les mots de passe ne correspondent pas')
+                setLoading(false)
+                return
+            }
+            
+            // Pour L1 et L2, on met department_id et filiere_id à null
+            if (isTroncCommun) {
+                formData.set('department_id', '')
+                formData.set('filiere_id', '')
+            }
+            
+            const result = await registerUser(formData)
+            
+            if (result.error) {
+                setError(result.error)
+                setLoading(false)
+            } else {
+                router.push(`/${result.user.role}/dashboard`)
+                router.refresh()
+            }
         } else {
-            router.push(`/${result.user.role}/dashboard`)
-            router.refresh()
+            const result = await loginUser(formData)
+            
+            if (result.error) {
+                setError(result.error)
+                setLoading(false)
+            } else {
+                router.push(`/${result.user.role}/dashboard`)
+                router.refresh()
+            }
         }
     }
 
+    const getPromotionColor = (promotion) => {
+        const colors = {
+            'L1': 'bg-blue-50 text-blue-700 border-blue-200',
+            'L2': 'bg-cyan-50 text-cyan-700 border-cyan-200',
+            'L3': 'bg-orange-50 text-orange-700 border-orange-200',
+            'L4': 'bg-red-50 text-red-700 border-red-200'
+        }
+        return colors[promotion] || 'bg-gray-50 text-gray-700 border-gray-200'
+    }
+
     return (
-        <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-            <div className="max-w-md w-full">
-                <div className="text-center mb-8">
-                    <div className="mx-auto h-12 w-12 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center mb-4">
-                        <LockClosedIcon className="h-6 w-6 text-white" />
+        <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+            <div className={`
+                mx-auto w-full
+                ${isLogin ? 'sm:max-w-md' : 'sm:max-w-4xl'}
+                `}>
+                <div className="bg-white py-8 px-4 shadow-sm border border-gray-200 sm:px-10">
+                    <div className="flex justify-center mb-8">
+                        <div className="relative h-16 w-48">
+                            <Image
+                                src="/logo.png"
+                                alt="Logo"
+                                fill
+                                className="object-contain"
+                                priority
+                            />
+                        </div>
                     </div>
-                    <h2 className="text-3xl font-bold text-gray-900">
-                        Connectez-vous
-                    </h2>
-                    <p className="mt-2 text-sm text-gray-600">
-                        Accédez à votre espace personnel
-                    </p>
-                </div>
-                
-                <div className="bg-white rounded-xl shadow-lg p-8 border border-gray-200">
+                    
+                    <div className="mb-8 text-center">
+                        <h2 className="text-2xl font-light text-gray-900">
+                            {isLogin ? 'Connexion' : 'Inscription Étudiant'}
+                        </h2>
+                        <p className="mt-1 text-sm text-gray-500">
+                            {isLogin 
+                                ? 'Connectez-vous pour accéder à votre espace' 
+                                : 'Créez votre compte étudiant en quelques instants'
+                            }
+                        </p>
+                    </div>
+
                     <form className="space-y-6" onSubmit={handleSubmit}>
                         {error && (
-                            <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded">
-                                <div className="flex">
-                                    <div className="flex-shrink-0">
-                                        <svg className="h-5 w-5 text-red-500" viewBox="0 0 20 20" fill="currentColor">
-                                            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                                        </svg>
-                                    </div>
-                                    <div className="ml-3">
-                                        <p className="text-sm text-red-700">{error}</p>
-                                    </div>
+                            <div className="bg-red-50 border border-red-200 p-4">
+                                <div className="flex items-start gap-3">
+                                    <FiAlertCircle className="text-red-600 mt-0.5 flex-shrink-0" size={18} />
+                                    <p className="text-sm text-red-800 flex-1">{error}</p>
+                                    <button 
+                                        onClick={() => setError('')} 
+                                        className="text-red-600 hover:text-red-800 transition-colors"
+                                    >
+                                        <FiX size={18} />
+                                    </button>
                                 </div>
                             </div>
                         )}
-                        
-                        <div className="space-y-4">
-                            <div>
-                                <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
-                                    Adresse email
-                                </label>
-                                <div className="relative">
-                                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                        <EnvelopeIcon className="h-5 w-5 text-gray-400" />
-                                    </div>
-                                    <input
-                                        id="email"
-                                        name="email"
-                                        type="email"
-                                        required
-                                        className="pl-10 block w-full px-3 py-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-                                        placeholder="votre@email.com"
-                                    />
-                                </div>
-                            </div>
-                            
-                            <div>
-                                <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
-                                    Mot de passe
-                                </label>
-                                <div className="relative">
-                                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                        <LockClosedIcon className="h-5 w-5 text-gray-400" />
-                                    </div>
-                                    <input
-                                        id="password"
-                                        name="password"
-                                        type="password"
-                                        required
-                                        className="pl-10 block w-full px-3 py-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-                                        placeholder="Votre mot de passe"
-                                    />
-                                </div>
-                            </div>
-                        </div>
 
-                        <div>
+                        {/* FORMULAIRE D'INSCRIPTION - 3 COLONNES */}
+                        {!isLogin && (
+                            <>
+                                {/* Grille à 3 colonnes */}
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                    {/* Colonne 1 - Identité */}
+                                    <div className="space-y-4">
+                                        <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider pb-2 border-b border-gray-100">
+                                            Identité
+                                        </h3>
+                                        
+                                        <div>
+                                            <label htmlFor="full_name" className="block text-sm font-medium text-gray-700 mb-1">
+                                                Nom complet <span className="text-red-500">*</span>
+                                            </label>
+                                            <div className="relative">
+                                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                                    <FiUser className="text-gray-400" size={18} />
+                                                </div>
+                                                <input
+                                                    id="full_name"
+                                                    name="full_name"
+                                                    type="text"
+                                                    required
+                                                    className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900 text-sm bg-white"
+                                                    placeholder="Jean Dupont"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
+                                                Email <span className="text-red-500">*</span>
+                                            </label>
+                                            <div className="relative">
+                                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                                    <FiMail className="text-gray-400" size={18} />
+                                                </div>
+                                                <input
+                                                    id="email"
+                                                    name="email"
+                                                    type="email"
+                                                    required
+                                                    className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900 text-sm bg-white"
+                                                    placeholder="jean.dupont@exemple.com"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <label htmlFor="matricule" className="block text-sm font-medium text-gray-700 mb-1">
+                                                Matricule <span className="text-red-500">*</span>
+                                            </label>
+                                            <div className="relative">
+                                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                                    <PiIdentificationCardLight className="text-gray-400" size={18} />
+                                                </div>
+                                                <input
+                                                    id="matricule"
+                                                    name="matricule"
+                                                    type="text"
+                                                    required
+                                                    className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900 text-sm bg-white"
+                                                    placeholder="ET2024001"
+                                                />
+                                            </div>
+                                            <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
+                                                <FiInfo size={12} />
+                                                Votre numéro d'étudiant unique
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    {/* Colonne 2 - Académique */}
+                                    <div className="space-y-4">
+                                        <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider pb-2 border-b border-gray-100">
+                                            Académique
+                                        </h3>
+                                        
+                                        <div>
+                                            <label htmlFor="promotion" className="block text-sm font-medium text-gray-700 mb-1">
+                                                Niveau <span className="text-red-500">*</span>
+                                            </label>
+                                            <div className="relative">
+                                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                                    <PiGraduationCapLight className="text-gray-400" size={18} />
+                                                </div>
+                                                <select
+                                                    id="promotion"
+                                                    name="promotion"
+                                                    value={selectedPromotion}
+                                                    onChange={(e) => setSelectedPromotion(e.target.value)}
+                                                    required
+                                                    className="block w-full pl-10 pr-8 py-2.5 border border-gray-300 focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900 text-sm appearance-none bg-white cursor-pointer"
+                                                >
+                                                    <option value="">Sélectionner un niveau</option>
+                                                    <option value="L1">L1 - Licence 1</option>
+                                                    <option value="L2">L2 - Licence 2</option>
+                                                    <option value="L3">L3 - Licence 3</option>
+                                                    <option value="L4">L4 - Licence 4</option>
+                                                </select>
+                                                <FiChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" size={16} />
+                                            </div>
+                                            
+                                            {/* Info sur le niveau */}
+                                            {selectedPromotion && (
+                                                <div className={`mt-2 p-3 border ${getPromotionColor(selectedPromotion)}`}>
+                                                    <p className="text-xs">
+                                                        {selectedPromotion === 'L1' && '📘 L1 - Première année : Tronc commun, seule la faculté est requise'}
+                                                        {selectedPromotion === 'L2' && '📗 L2 - Deuxième année : Tronc commun, seule la faculté est requise'}
+                                                        {selectedPromotion === 'L3' && '📙 L3 - Troisième année : Début de spécialisation (département et filière requis)'}
+                                                        {selectedPromotion === 'L4' && '📕 L4 - Quatrième année : Spécialisation avancée (département et filière requis)'}
+                                                    </p>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {/* Faculté - Toujours visible */}
+                                        <div>
+                                            <label htmlFor="faculty_id" className="block text-sm font-medium text-gray-700 mb-1">
+                                                Faculté <span className="text-red-500">*</span>
+                                            </label>
+                                            <div className="relative">
+                                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                                    <BsBuilding className="text-gray-400" size={16} />
+                                                </div>
+                                                <select
+                                                    id="faculty_id"
+                                                    name="faculty_id"
+                                                    value={selectedFaculty}
+                                                    onChange={(e) => setSelectedFaculty(e.target.value)}
+                                                    required
+                                                    className="block w-full pl-10 pr-8 py-2.5 border border-gray-300 focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900 text-sm appearance-none bg-white cursor-pointer"
+                                                >
+                                                    <option value="">Sélectionner une faculté</option>
+                                                    {faculties.map(faculty => (
+                                                        <option key={faculty.id} value={faculty.id}>
+                                                            {faculty.name}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                                <FiChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" size={16} />
+                                            </div>
+                                        </div>
+
+                                        {/* Département - Affiché uniquement pour L3+ */}
+                                        {isSpecialisation && (
+                                            <div>
+                                                <label htmlFor="department_id" className="block text-sm font-medium text-gray-700 mb-1">
+                                                    Département <span className="text-red-500">*</span>
+                                                </label>
+                                                <div className="relative">
+                                                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                                        <BsLayers className="text-gray-400" size={16} />
+                                                    </div>
+                                                    <select
+                                                        id="department_id"
+                                                        name="department_id"
+                                                        value={selectedDepartment}
+                                                        onChange={(e) => setSelectedDepartment(e.target.value)}
+                                                        required={isSpecialisation}
+                                                        disabled={!selectedFaculty}
+                                                        className="block w-full pl-10 pr-8 py-2.5 border border-gray-300 focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900 text-sm appearance-none bg-white disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed"
+                                                    >
+                                                        <option value="">Sélectionner un département</option>
+                                                        {departments.map(dept => (
+                                                            <option key={dept.id} value={dept.id}>
+                                                                {dept.name}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                    <FiChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" size={16} />
+                                                </div>
+                                                {!selectedFaculty && (
+                                                    <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
+                                                        <FiInfo size={12} />
+                                                        Sélectionnez d'abord une faculté
+                                                    </p>
+                                                )}
+                                            </div>
+                                        )}
+
+                                        {/* Filière - Affiché uniquement pour L3+ */}
+                                        {isSpecialisation && (
+                                            <div>
+                                                <label htmlFor="filiere_id" className="block text-sm font-medium text-gray-700 mb-1">
+                                                    Filière <span className="text-red-500">*</span>
+                                                </label>
+                                                <div className="relative">
+                                                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                                        <FiBookOpen className="text-gray-400" size={18} />
+                                                    </div>
+                                                    <select
+                                                        id="filiere_id"
+                                                        name="filiere_id"
+                                                        required={isSpecialisation}
+                                                        disabled={!selectedDepartment}
+                                                        className="block w-full pl-10 pr-8 py-2.5 border border-gray-300 focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900 text-sm appearance-none bg-white disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed"
+                                                    >
+                                                        <option value="">Sélectionner une filière</option>
+                                                        {filieres.map(filiere => (
+                                                            <option key={filiere.id} value={filiere.id}>
+                                                                {filiere.name}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                    <FiChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" size={16} />
+                                                </div>
+                                                {!selectedDepartment && selectedFaculty && (
+                                                    <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
+                                                        <FiInfo size={12} />
+                                                        Sélectionnez d'abord un département
+                                                    </p>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Colonne 3 - Sécurité */}
+                                    <div className="space-y-4">
+                                        <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider pb-2 border-b border-gray-100">
+                                            Sécurité
+                                        </h3>
+                                        
+                                        <div>
+                                            <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
+                                                Mot de passe <span className="text-red-500">*</span>
+                                            </label>
+                                            <div className="relative">
+                                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                                    <FiLock className="text-gray-400" size={18} />
+                                                </div>
+                                                <input
+                                                    id="password"
+                                                    name="password"
+                                                    type={showPassword ? "text" : "password"}
+                                                    required
+                                                    minLength={6}
+                                                    className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900 text-sm bg-white"
+                                                    placeholder="••••••••"
+                                                />
+                                            </div>
+                                            <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
+                                                <FiInfo size={12} />
+                                                Minimum 6 caractères
+                                            </p>
+                                        </div>
+
+                                        <div>
+                                            <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-1">
+                                                Confirmer le mot de passe <span className="text-red-500">*</span>
+                                            </label>
+                                            <div className="relative">
+                                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                                    <FiLock className="text-gray-400" size={18} />
+                                                </div>
+                                                <input
+                                                    id="confirmPassword"
+                                                    name="confirmPassword"
+                                                    type={showPassword ? "text" : "password"}
+                                                    required
+                                                    minLength={6}
+                                                    className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900 text-sm bg-white"
+                                                    placeholder="••••••••"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div className="pt-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowPassword(!showPassword)}
+                                                className="text-xs text-gray-500 hover:text-gray-700 transition-colors"
+                                            >
+                                                {showPassword ? 'Masquer' : 'Afficher'} les mots de passe
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </>
+                        )}
+
+                        {/* FORMULAIRE DE CONNEXION - SIMPLE */}
+                        {isLogin && (
+                            <div className="space-y-4">
+                                <div>
+                                    <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
+                                        Email
+                                    </label>
+                                    <div className="relative">
+                                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                            <FiMail className="text-gray-400" size={18} />
+                                        </div>
+                                        <input
+                                            id="email"
+                                            name="email"
+                                            type="email"
+                                            required
+                                            className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900 text-sm bg-white"
+                                            placeholder="vous@exemple.com"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
+                                        Mot de passe
+                                    </label>
+                                    <div className="relative">
+                                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                            <FiLock className="text-gray-400" size={18} />
+                                        </div>
+                                        <input
+                                            id="password"
+                                            name="password"
+                                            type={showPassword ? "text" : "password"}
+                                            required
+                                            className="block w-full pl-10 pr-16 py-2.5 border border-gray-300 focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900 text-sm bg-white"
+                                            placeholder="••••••••"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowPassword(!showPassword)}
+                                            className="absolute inset-y-0 right-0 pr-3 flex items-center text-sm text-gray-400 hover:text-gray-600"
+                                        >
+                                            {showPassword ? 'Masquer' : 'Afficher'}
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div className="flex items-center justify-end">
+                                    <button
+                                        type="button"
+                                        className="text-sm text-gray-500 hover:text-gray-700 transition-colors"
+                                    >
+                                        Mot de passe oublié ?
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Bouton de soumission */}
+                        <div className="pt-4">
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all transform hover:scale-[1.02]"
+                                className="w-full flex justify-center py-2.5 px-4 border border-transparent text-sm font-medium text-white bg-gray-900 hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-900 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                                {loading ? 'Connexion...' : 'Se connecter'}
+                                {loading ? (
+                                    <span className="flex items-center gap-2">
+                                        <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                                        Chargement...
+                                    </span>
+                                ) : (isLogin ? 'Se connecter' : 'Créer mon compte étudiant')}
                             </button>
                         </div>
-                        
-                        <div className="text-center pt-4 border-t border-gray-200">
-                            <p className="text-sm text-gray-600">
-                                Nouveau sur EduPortal ?{' '}
-                                <Link href="/register" className="font-medium text-blue-600 hover:text-blue-500 transition-colors">
-                                    Créez un compte
-                                </Link>
-                            </p>
-                        </div>
                     </form>
+
+                    {/* Lien de basculement entre les formulaires */}
+                    <div className="mt-6">
+                        <div className="relative">
+                            <div className="absolute inset-0 flex items-center">
+                                <div className="w-full border-t border-gray-200" />
+                            </div>
+                            <div className="relative flex justify-center text-sm">
+                                <span className="px-3 bg-white text-gray-400">
+                                    {isLogin ? 'Nouveau ici ?' : 'Déjà inscrit ?'}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="mt-6">
+                            <button
+                                onClick={() => {
+                                    setIsLogin(!isLogin)
+                                    setError('')
+                                    setShowPassword(false)
+                                    setSelectedFaculty('')
+                                    setSelectedDepartment('')
+                                    setSelectedPromotion('')
+                                }}
+                                className="w-full flex justify-center py-2.5 px-4 border border-gray-300 text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition-colors"
+                            >
+                                {isLogin ? 'Créer un compte étudiant' : 'Se connecter'}
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

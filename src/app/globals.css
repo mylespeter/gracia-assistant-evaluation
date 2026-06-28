@@ -3,7 +3,7 @@
 @tailwind utilities; 
 @font-face { 
   font-family: ubuntu;
-  src: url(/dmsans.ttf);
+  src: url(/open.ttf);
 }     
 @font-face {
   font-family: serifo;

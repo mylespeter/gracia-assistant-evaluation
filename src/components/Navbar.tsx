@@ -19,9 +19,7 @@ import {
   Calendar,
   Shield,
   Mail,
-  CreditCard,
   Menu,
-  Coins,
   X
 } from 'lucide-react'
 
@@ -32,7 +30,6 @@ interface User {
   role: 'admin' | 'teacher' | 'student'
   profile_image: string | null
   created_at: string
-  credit?: number
 }
 
 export default function Navbar({ user }: { user: User | null }) {
@@ -96,22 +93,17 @@ export default function Navbar({ user }: { user: User | null }) {
                 return [
                     { href: '/student/dashboard', label: 'Tableau de bord', icon: LayoutDashboard },
                     { href: '/student/assistant', label: 'Assistant IA', icon: Sparkles },
-                    { href: '/student/cours', label: 'Mes cours', icon: BookOpen },
-                    { href: '/student/calendrier', label: 'Calendrier', icon: Calendar }
                 ]
             case 'teacher':
                 return [
                     { href: '/teacher/dashboard', label: 'Tableau de bord', icon: LayoutDashboard },
                     { href: '/teacher/cours', label: 'Mes cours', icon: BookOpen },
-                    { href: '/teacher/etudiants', label: 'Étudiants', icon: Users },
-                    { href: '/teacher/calendrier', label: 'Calendrier', icon: Calendar }
                 ]
             case 'admin':
                 return [
                     { href: '/admin/dashboard', label: 'Tableau de bord', icon: LayoutDashboard },
                     { href: '/admin/utilisateurs', label: 'Utilisateurs', icon: Users },
                     { href: '/admin/facultes', label: 'Facultés', icon: Building2 },
-                    { href: '/admin/departements', label: 'Départements', icon: BookOpen }
                 ]
             default:
                 return []
@@ -163,16 +155,6 @@ export default function Navbar({ user }: { user: User | null }) {
                     <div className="flex items-center gap-4">
                         {user ? (
                             <>
-                                {/* Crédits (étudiant uniquement) */}
-                                {user.role === 'student' && user.credit !== undefined && (
-                                    <div className="hidden md:flex items-center gap-2 px-3 py-1.5 bg-gray-50 border border-gray-200">
-                                        <CreditCard size={14} className="text-gray-500" />
-                                        <span className="text-sm font-light text-gray-700">
-                                            {user.credit.toFixed(2)} <Coins className="inline size-4"/>
-                                        </span>
-                                    </div>
-                                )}
-
                                 {/* Menu mobile */}
                                 <button
                                     onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}

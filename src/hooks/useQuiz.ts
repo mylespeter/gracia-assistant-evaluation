@@ -1,4 +1,5 @@
-// // hooks/useQuiz.ts - Version corrigée
+
+// // hooks/useQuiz.ts - Version corrigée avec model_preference
 
 // import { useState, useCallback } from 'react'
 // import { LLMService } from '@/services/llmService'
@@ -48,12 +49,17 @@
 
 //       const context = RAGService.formatChunksForContext(chunks)
 
+//       // ✅ UTILISER LA PRÉFÉRENCE DE MODÈLE DU COURS
+//       const modelPreference = coursInfo?.model_preference
+//       console.log('📚 Modèle utilisé pour QCM:', modelPreference || 'default')
+
 //       const generatedQuiz = await LLMService.generateQuiz({
 //         context,
 //         questionCount,
 //         difficulty,
 //         coursTitre: coursInfo?.titre || 'ce cours',
-//         language: 'fr'
+//         language: 'fr',
+//         modelPreference  // ← AJOUTER CE PARAMÈTRE
 //       })
 
 //       if (!generatedQuiz || !generatedQuiz.questions) {
@@ -70,7 +76,8 @@
 //           metadata: {
 //             generated_at: new Date().toISOString(),
 //             chunks_used: chunks.length,
-//             difficulty
+//             difficulty,
+//             model_used: modelPreference || LLMService.getDefaultModel() // ← Optionnel : sauvegarder le modèle utilisé
 //           }
 //         })
 //         .select()
@@ -120,112 +127,119 @@
 //     }
 //   }, [userId, coursId, sessionId, coursInfo, onCreditConsumed])
 
-//   const selectOption = useCallback((optionIndex: number) => {
-//     setQuizState((prev: QuizState): QuizState => {
-//       if (!prev.quiz) return prev
+//  const selectOption = useCallback((optionIndex: number) => {
+//   setQuizState((prev: QuizState): QuizState => {
+//     if (!prev.quiz) return prev
 
-//       const currentQuestion = prev.quiz.questions[prev.quiz.currentQuestionIndex]
-//       const isCorrect = optionIndex === currentQuestion.correctAnswer
+//     const currentQuestion = prev.quiz.questions[prev.quiz.currentQuestionIndex]
+//     const isCorrect = optionIndex === currentQuestion.correctAnswer
 
-//       // Mettre à jour les réponses
-//       const newAnswers = [...prev.quiz.userAnswers]
-//       newAnswers[prev.quiz.currentQuestionIndex] = optionIndex
+//     // Mettre à jour les réponses
+//     const newAnswers = [...prev.quiz.userAnswers]
+//     newAnswers[prev.quiz.currentQuestionIndex] = optionIndex
 
-//       // Calculer le nouveau score - CORRECTION ICI
-//       const newScore = newAnswers.reduce((score: number, answer: number | null, index: number): number => {
-//         if (answer === null) return score
-//         return score + (answer === prev.quiz!.questions[index].correctAnswer ? 1 : 0)
-//       }, 0)
+//     // Calculer le nouveau score
+//     const newScore = newAnswers.reduce((score: number, answer: number | null, index: number): number => {
+//       if (answer === null) return score
+//       return score + (answer === prev.quiz!.questions[index].correctAnswer ? 1 : 0)
+//     }, 0)
 
-//       return {
-//         ...prev,
-//         quiz: {
-//           ...prev.quiz,
-//           userAnswers: newAnswers,
-//           score: newScore  // newScore est toujours un nombre
-//         },
-//         selectedOption: optionIndex,
-//         isCorrect,
-//         showExplanation: true
-//       }
-//     })
-//   }, [])
+//     return {
+//       ...prev,
+//       quiz: {
+//         ...prev.quiz,
+//         userAnswers: newAnswers,
+//         score: newScore
+//       },
+//       selectedOption: optionIndex,
+//       isCorrect,
+//       showExplanation: true
+//     }
+//   })
+// }, [])
 
-//   const nextQuestion = useCallback(() => {
-//     setQuizState((prev: QuizState): QuizState => {
-//       if (!prev.quiz) return prev
+// const nextQuestion = useCallback(() => {
+//   setQuizState((prev: QuizState): QuizState => {
+//     if (!prev.quiz) return prev
 
-//       const nextIndex = prev.quiz.currentQuestionIndex + 1
-//       const isCompleted = nextIndex >= prev.quiz.questions.length
+//     const nextIndex = prev.quiz.currentQuestionIndex + 1
+//     const isCompleted = nextIndex >= prev.quiz.questions.length
 
-//       if (isCompleted) {
-//         // Sauvegarder les résultats
-//         supabase
-//           .from('quizzes')
-//           .update({
-//             user_answers: prev.quiz.userAnswers,
-//             score: prev.quiz.score,
-//             completed_at: new Date().toISOString(),
-//             completed: true
-//           })
-//           .eq('id', prev.quiz.id)
-//           .then(({ error }) => {
-//             if (error) console.error('Erreur sauvegarde résultats:', error)
-//           })
-
-//         return {
-//           ...prev,
-//           quiz: { ...prev.quiz, completed: true },
-//           selectedOption: null,
-//           showExplanation: false,
-//           isCorrect: null
-//         }
-//       }
-
-//       return {
-//         ...prev,
-//         quiz: {
-//           ...prev.quiz,
-//           currentQuestionIndex: nextIndex
-//         },
-//         selectedOption: null,
-//         showExplanation: false,
-//         isCorrect: null
-//       }
-//     })
-//   }, [])
-
-//   const resetQuiz = useCallback(() => {
-//     setQuizState({
-//       quiz: null,
-//       selectedOption: null,
-//       showExplanation: false,
-//       isCorrect: null,
-//       loading: false
-//     })
-//   }, [])
-
-//   const finishQuiz = useCallback(async () => {
-//     setQuizState((prev: QuizState): QuizState => {
-//       if (!prev.quiz) return prev
-
+//     if (isCompleted) {
+//       // Sauvegarder les résultats
 //       supabase
 //         .from('quizzes')
 //         .update({
 //           user_answers: prev.quiz.userAnswers,
 //           score: prev.quiz.score,
 //           completed_at: new Date().toISOString(),
-//           completed: true,
-//           finished_early: true
+//           completed: true
 //         })
 //         .eq('id', prev.quiz.id)
+//         .then(({ error }) => {
+//           if (error) console.error('Erreur sauvegarde résultats:', error)
+//         })
 
 //       return {
 //         ...prev,
-//         quiz: { ...prev.quiz, completed: true }
+//         quiz: { ...prev.quiz, completed: true },
+//         selectedOption: null,
+//         showExplanation: false,
+//         isCorrect: null
 //       }
-//     })
-//   }, [])
+//     }
+
+//     return {
+//       ...prev,
+//       quiz: {
+//         ...prev.quiz,
+//         currentQuestionIndex: nextIndex
+//       },
+//       selectedOption: null,
+//       showExplanation: false,
+//       isCorrect: null
+//     }
+//   })
+// }, [])
+
+// const resetQuiz = useCallback(() => {
+//   setQuizState({
+//     quiz: null,
+//     selectedOption: null,
+//     showExplanation: false,
+//     isCorrect: null,
+//     loading: false
+//   })
+// }, [])
+
+// const finishQuiz = useCallback(async () => {
+//   setQuizState((prev: QuizState): QuizState => {
+//     if (!prev.quiz) return prev
+
+//     // Sauvegarder les résultats dans Supabase (fin anticipée)
+//     supabase
+//       .from('quizzes')
+//       .update({
+//         user_answers: prev.quiz.userAnswers,
+//         score: prev.quiz.score,
+//         completed_at: new Date().toISOString(),
+//         completed: true,
+//         finished_early: true
+//       })
+//       .eq('id', prev.quiz.id)
+//       .then(({ error }) => {
+//         if (error) console.error('Erreur sauvegarde résultats (fin anticipée):', error)
+//       })
+
+//     return {
+//       ...prev,
+//       quiz: { ...prev.quiz, completed: true },
+//       selectedOption: null,
+//       showExplanation: false,
+//       isCorrect: null
+//     }
+//   })
+// }, [])
 
 //   const currentQuestion = quizState.quiz?.questions[quizState.quiz.currentQuestionIndex] || null
   
@@ -256,13 +270,12 @@
 //   }
 // }
 
-// hooks/useQuiz.ts - Version corrigée avec model_preference
+// hooks/useQuiz.ts - Version SANS vérification de crédits
 
 import { useState, useCallback } from 'react'
 import { LLMService } from '@/services/llmService'
 import { RAGService } from '@/services/ragService'
 import { supabase } from '@/lib/supabase'
-import { creditService } from '@/services/creditService'
 import type { Quiz, QuizQuestion, QuizState } from '@/types/quiz.types'
 
 interface UseQuizOptions {
@@ -289,10 +302,7 @@ export function useQuiz({ userId, coursId, sessionId, coursInfo, onCreditConsume
     setQuizState(prev => ({ ...prev, loading: true }))
 
     try {
-      const hasCredits = await creditService.checkCredits(userId, 'quiz')
-      if (!hasCredits) {
-        throw new Error('Crédits insuffisants pour générer un QCM')
-      }
+      // Plus de vérification de crédits
 
       const chunks = await RAGService.searchRelevantChunks(
         coursId,
@@ -306,7 +316,6 @@ export function useQuiz({ userId, coursId, sessionId, coursInfo, onCreditConsume
 
       const context = RAGService.formatChunksForContext(chunks)
 
-      // ✅ UTILISER LA PRÉFÉRENCE DE MODÈLE DU COURS
       const modelPreference = coursInfo?.model_preference
       console.log('📚 Modèle utilisé pour QCM:', modelPreference || 'default')
 
@@ -316,7 +325,7 @@ export function useQuiz({ userId, coursId, sessionId, coursInfo, onCreditConsume
         difficulty,
         coursTitre: coursInfo?.titre || 'ce cours',
         language: 'fr',
-        modelPreference  // ← AJOUTER CE PARAMÈTRE
+        modelPreference
       })
 
       if (!generatedQuiz || !generatedQuiz.questions) {
@@ -334,7 +343,7 @@ export function useQuiz({ userId, coursId, sessionId, coursInfo, onCreditConsume
             generated_at: new Date().toISOString(),
             chunks_used: chunks.length,
             difficulty,
-            model_used: modelPreference || LLMService.getDefaultModel() // ← Optionnel : sauvegarder le modèle utilisé
+            model_used: modelPreference || LLMService.getDefaultModel()
           }
         })
         .select()
@@ -342,7 +351,8 @@ export function useQuiz({ userId, coursId, sessionId, coursInfo, onCreditConsume
 
       if (error) throw error
 
-      await creditService.consumeCredits(userId, 'quiz')
+      // Plus de consommation de crédits
+      // Appeler le callback si fourni (pour compatibilité)
       onCreditConsumed?.()
 
       const newQuiz: Quiz = {
@@ -384,57 +394,104 @@ export function useQuiz({ userId, coursId, sessionId, coursInfo, onCreditConsume
     }
   }, [userId, coursId, sessionId, coursInfo, onCreditConsumed])
 
- const selectOption = useCallback((optionIndex: number) => {
-  setQuizState((prev: QuizState): QuizState => {
-    if (!prev.quiz) return prev
+  const selectOption = useCallback((optionIndex: number) => {
+    setQuizState((prev: QuizState): QuizState => {
+      if (!prev.quiz) return prev
 
-    const currentQuestion = prev.quiz.questions[prev.quiz.currentQuestionIndex]
-    const isCorrect = optionIndex === currentQuestion.correctAnswer
+      const currentQuestion = prev.quiz.questions[prev.quiz.currentQuestionIndex]
+      const isCorrect = optionIndex === currentQuestion.correctAnswer
 
-    // Mettre à jour les réponses
-    const newAnswers = [...prev.quiz.userAnswers]
-    newAnswers[prev.quiz.currentQuestionIndex] = optionIndex
+      const newAnswers = [...prev.quiz.userAnswers]
+      newAnswers[prev.quiz.currentQuestionIndex] = optionIndex
 
-    // Calculer le nouveau score
-    const newScore = newAnswers.reduce((score: number, answer: number | null, index: number): number => {
-      if (answer === null) return score
-      return score + (answer === prev.quiz!.questions[index].correctAnswer ? 1 : 0)
-    }, 0)
+      const newScore = newAnswers.reduce((score: number, answer: number | null, index: number): number => {
+        if (answer === null) return score
+        return score + (answer === prev.quiz!.questions[index].correctAnswer ? 1 : 0)
+      }, 0)
 
-    return {
-      ...prev,
-      quiz: {
-        ...prev.quiz,
-        userAnswers: newAnswers,
-        score: newScore
-      },
-      selectedOption: optionIndex,
-      isCorrect,
-      showExplanation: true
-    }
-  })
-}, [])
+      return {
+        ...prev,
+        quiz: {
+          ...prev.quiz,
+          userAnswers: newAnswers,
+          score: newScore
+        },
+        selectedOption: optionIndex,
+        isCorrect,
+        showExplanation: true
+      }
+    })
+  }, [])
 
-const nextQuestion = useCallback(() => {
-  setQuizState((prev: QuizState): QuizState => {
-    if (!prev.quiz) return prev
+  const nextQuestion = useCallback(() => {
+    setQuizState((prev: QuizState): QuizState => {
+      if (!prev.quiz) return prev
 
-    const nextIndex = prev.quiz.currentQuestionIndex + 1
-    const isCompleted = nextIndex >= prev.quiz.questions.length
+      const nextIndex = prev.quiz.currentQuestionIndex + 1
+      const isCompleted = nextIndex >= prev.quiz.questions.length
 
-    if (isCompleted) {
-      // Sauvegarder les résultats
+      if (isCompleted) {
+        supabase
+          .from('quizzes')
+          .update({
+            user_answers: prev.quiz.userAnswers,
+            score: prev.quiz.score,
+            completed_at: new Date().toISOString(),
+            completed: true
+          })
+          .eq('id', prev.quiz.id)
+          .then(({ error }) => {
+            if (error) console.error('Erreur sauvegarde résultats:', error)
+          })
+
+        return {
+          ...prev,
+          quiz: { ...prev.quiz, completed: true },
+          selectedOption: null,
+          showExplanation: false,
+          isCorrect: null
+        }
+      }
+
+      return {
+        ...prev,
+        quiz: {
+          ...prev.quiz,
+          currentQuestionIndex: nextIndex
+        },
+        selectedOption: null,
+        showExplanation: false,
+        isCorrect: null
+      }
+    })
+  }, [])
+
+  const resetQuiz = useCallback(() => {
+    setQuizState({
+      quiz: null,
+      selectedOption: null,
+      showExplanation: false,
+      isCorrect: null,
+      loading: false
+    })
+  }, [])
+
+  const finishQuiz = useCallback(async () => {
+    setQuizState((prev: QuizState): QuizState => {
+      if (!prev.quiz) return prev
+
       supabase
         .from('quizzes')
         .update({
           user_answers: prev.quiz.userAnswers,
           score: prev.quiz.score,
           completed_at: new Date().toISOString(),
-          completed: true
+          completed: true,
+          finished_early: true
         })
         .eq('id', prev.quiz.id)
         .then(({ error }) => {
-          if (error) console.error('Erreur sauvegarde résultats:', error)
+          if (error) console.error('Erreur sauvegarde résultats (fin anticipée):', error)
         })
 
       return {
@@ -444,59 +501,8 @@ const nextQuestion = useCallback(() => {
         showExplanation: false,
         isCorrect: null
       }
-    }
-
-    return {
-      ...prev,
-      quiz: {
-        ...prev.quiz,
-        currentQuestionIndex: nextIndex
-      },
-      selectedOption: null,
-      showExplanation: false,
-      isCorrect: null
-    }
-  })
-}, [])
-
-const resetQuiz = useCallback(() => {
-  setQuizState({
-    quiz: null,
-    selectedOption: null,
-    showExplanation: false,
-    isCorrect: null,
-    loading: false
-  })
-}, [])
-
-const finishQuiz = useCallback(async () => {
-  setQuizState((prev: QuizState): QuizState => {
-    if (!prev.quiz) return prev
-
-    // Sauvegarder les résultats dans Supabase (fin anticipée)
-    supabase
-      .from('quizzes')
-      .update({
-        user_answers: prev.quiz.userAnswers,
-        score: prev.quiz.score,
-        completed_at: new Date().toISOString(),
-        completed: true,
-        finished_early: true
-      })
-      .eq('id', prev.quiz.id)
-      .then(({ error }) => {
-        if (error) console.error('Erreur sauvegarde résultats (fin anticipée):', error)
-      })
-
-    return {
-      ...prev,
-      quiz: { ...prev.quiz, completed: true },
-      selectedOption: null,
-      showExplanation: false,
-      isCorrect: null
-    }
-  })
-}, [])
+    })
+  }, [])
 
   const currentQuestion = quizState.quiz?.questions[quizState.quiz.currentQuestionIndex] || null
   
